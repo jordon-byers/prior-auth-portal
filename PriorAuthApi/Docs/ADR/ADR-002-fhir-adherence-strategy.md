@@ -1,6 +1,6 @@
 # ADR-002: FHIR Adherence Strategy — Relational Storage, FHIR-Shaped DTOs at the Boundary
 
-**Status:** Accepted  
+**Status:** Accepted — [ADR-009](ADR-009-separate-order-from-authorization-request.md) proposes an amendment (Firely SDK at the `Claim/$submit` boundary only)  
 **Date:** 2025-04
 
 ---
