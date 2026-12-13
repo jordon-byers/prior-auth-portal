@@ -214,14 +214,14 @@ export default function PrescriberDashboard() {
                                     Denial Reasons
                                   </p>
                                   {isManualReview ? (
-                                    <div className="grid grid-cols-2 gap-8">
-                                      <div>
+                                    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-8">
+                                      <div className="min-w-0">
                                         <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                           Reviewer Reason for Denial
                                         </p>
-                                        <p className="text-sm text-foreground">{r.reviewerNotes}</p>
+                                        <p className="whitespace-normal break-words text-sm text-foreground">{r.reviewerNotes}</p>
                                       </div>
-                                      <div>
+                                      <div className="min-w-0">
                                         <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                           Determination Date
                                         </p>
