@@ -61,7 +61,7 @@ jobs:
           dotnet-version: 9.0.x
 
       - name: Install EF Tools
-        run: dotnet tool install --global dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version "9.*"
 
       - name: Restore
         run: dotnet restore PriorAuth.sln
