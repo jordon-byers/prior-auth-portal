@@ -10,10 +10,9 @@ This repository is a demo implementation. It is not a substitute for payer polic
 - Resolves the signed-in prescriber to a practitioner record by Entra object ID.
 - Generates clinical and medication fields from JSON form definitions stored with each authorization rule.
 - Validates requests in both the React client and the API.
-- Enforces practitioner specialty requirements before accepting a request.
-- Persists each submitted request and its evaluation message atomically through a transactional outbox, then publishes the request ID to Azure Service Bus asynchronously.
+- Saves each submitted request, then publishes its ID to Azure Service Bus for asynchronous evaluation.
 - Evaluates boolean, numeric, ordered, required-value, and conditional rules.
-- Automatically approves, denies, or requests missing information for eligible requests.
+- Automatically approves or denies requests that do not need manual review.
 - Routes configured requests that pass automated evaluation to a reviewer.
 - Records request creation, messaging, evaluation, status transitions, and reviewer decisions in an audit table.
 - Exposes liveness and database health endpoints.
@@ -21,12 +20,11 @@ This repository is a demo implementation. It is not a substitute for payer polic
 ## Request lifecycle
 
 1. A prescriber selects a patient, service or medication, and indication.
-2. The API finds the active rule for that code and indication, validates the rule-specific fields, checks the prescriber's specialty, and saves the request as `Submitted`.
-3. In one SQL transaction, the API saves the request and an `OutboxMessages` row containing its evaluation message.
-4. A hosted outbox dispatcher publishes pending messages to the `auth-evaluation` Service Bus queue and records delivery attempts.
-5. An Azure Function loads the request and its rule, runs the authorization engine, and records the result.
-6. A passing request is either set to `Approved` or, when the rule requires human review, `UnderReview`. A failing request is set to `Denied`; missing required clinical data produces `NeedsMoreInfo` without a final determination date.
-7. A reviewer can approve or deny an `UnderReview` request. The practitioner-scoped prescriber dashboard displays statuses, denial details, and missing-information reasons.
+2. The API finds the active rule for that code and indication, validates the rule-specific fields, resolves the signed-in prescriber's practitioner record, and saves the request as `Submitted`.
+3. The API publishes the request ID to the `auth-evaluation` Service Bus queue.
+4. An Azure Function loads the request and its rule, runs the authorization engine, and records the result.
+5. A passing request is set to `Approved` or, when the rule requires human review, `UnderReview`. A request that fails any rule is set to `Denied` with its evaluation reasons.
+6. A reviewer can approve or deny an `UnderReview` request. The prescriber dashboard displays statuses and denial details.
 
 ## Architecture
 
@@ -36,16 +34,14 @@ flowchart TD
     Web[React portal<br/>Azure Static Web Apps]
     Api[ASP.NET Core API<br/>Azure App Service]
     Sql[(SQL Server / Azure SQL)]
-    Dispatcher[Hosted outbox<br/>dispatcher]
     Bus[[Azure Service Bus<br/>auth-evaluation]]
     Func[.NET isolated<br/>Azure Function]
     Engine[Authorization<br/>rule engine]
 
     Entra -->|sign-in| Web
     Web -->|authenticated API calls| Api
-    Api -->|request + outbox<br/>one transaction| Sql
-    Sql -->|pending outbox| Dispatcher
-    Dispatcher --> Bus
+    Api -->|save request| Sql
+    Api -->|publish request ID| Bus
     Bus --> Func
     Func --> Engine
     Func --> Sql
@@ -65,7 +61,7 @@ The authorization rule's form definition and evaluation definition live in SQL. 
 | Processing | .NET 9 isolated Azure Functions |
 | Tests | xUnit, FluentAssertions, Moq, ASP.NET Core integration testing |
 | Hosting | Azure Static Web Apps, App Service, Azure Functions |
-| Infrastructure | Bicep, GitHub Actions, Azure OIDC |
+| CI/CD | GitHub Actions, Azure OIDC |
 
 ## Repository layout
 
@@ -79,7 +75,6 @@ The authorization rule's form definition and evaluation definition live in SQL. 
 | `PriorAuth.Data/` | EF Core entities, migrations, seeders, and audit service |
 | `PriorAuthApi.Tests/` | API validator and SQL-backed endpoint tests |
 | `PriorAuth.AuthEngine.Tests/` | Unit tests for rule evaluation |
-| `infra/` | Modular Bicep templates and deployment guidance for the Azure stack |
 
 ## Run locally
 
@@ -88,7 +83,7 @@ The authorization rule's form definition and evaluation definition live in SQL. 
 - [.NET SDK 9.0.315](global.json), or a compatible 9.0 patch SDK
 - Node.js `^20.19.0` or `>=22.12.0`
 - SQL Server, SQL Server LocalDB, or an accessible Azure SQL database
-- An Azure Service Bus namespace with a queue named `auth-evaluation` for end-to-end evaluation
+- An Azure Service Bus namespace with a queue named `auth-evaluation`
 - Azure Functions Core Tools v4
 - Azurite or an Azure Storage account for the Functions host
 - Microsoft Entra app registrations described under [Identity setup](#identity-setup)
@@ -129,7 +124,7 @@ Create the ignored file `PriorAuthApi/appsettings.Development.json`:
 }
 ```
 
-`DefaultConnection` may use LocalDB or Azure SQL instead. The API can run without `ServiceBus`; in that case submissions remain safely queued in the outbox until a dispatcher is configured. Keep connection strings and credentials out of committed configuration.
+`DefaultConnection` may use LocalDB or Azure SQL instead. `ServiceBus` is required: the API publishes to the queue while handling each submission. Keep connection strings and credentials out of committed configuration.
 
 ### 3. Configure the Functions project
 
@@ -204,7 +199,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:7028/api/DemoResetHttp
 
 > **Warning:** this endpoint deletes all medication requests, prior authorization requests, patients, practitioners, organizations, and authorization rules before loading the demo records. The deployed timer function performs the same reset every day at midnight UTC.
 
-The seed data contains procedure and medication scenarios for orthopedics, oncology, rheumatology, endocrinology, and cardiology. To submit a request, the signed-in user's Entra object ID must be assigned to a seeded practitioner whose specialty matches the selected rule.
+The seed data contains procedure and medication scenarios for orthopedics, oncology, rheumatology, endocrinology, and cardiology. To submit a request, the signed-in user's Entra object ID must be assigned to a seeded practitioner.
 
 ## Identity setup
 
@@ -247,7 +242,7 @@ The API serves OpenAPI JSON through ASP.NET Core's generated OpenAPI endpoint.
 Each active `AuthRule` matches one service or medication code and one indication. It contains:
 
 - a request type (`Procedure` or `Medication`);
-- code, indication, display, specialty, and effective-date metadata;
+- code, indication, display, and effective-date metadata;
 - a form definition used to render and validate dynamic fields;
 - a rule definition used by the evaluation engine;
 - a flag indicating whether a passing request still requires manual review.
@@ -297,19 +292,19 @@ npm run lint
 
 ## Deployment
 
-The application deployment workflows run on pushes to `main`:
+Pushes to `main` deploy the application through two GitHub Actions workflows:
 
 - `.github/workflows/ci-cd.yml` builds and tests the .NET solution, applies EF migrations, and deploys the API and Functions projects.
 - `.github/workflows/deploy-frontend.yml` builds the Vite app and deploys `PriorAuthWeb/dist` to Azure Static Web Apps.
 
-The infrastructure workflow validates and lints `infra/main.bicep` whenever the templates change. Its manual `workflow_dispatch` action can run an Azure what-if preview or deploy the modular stack: Log Analytics, Application Insights, Service Bus, serverless Azure SQL, App Service, Functions, storage, and Static Web Apps. See [`infra/README.md`](infra/README.md) for parameters and post-deployment steps.
-
-Deployment uses GitHub OIDC for Azure login. Runtime app settings are provisioned by Bicep, while SQL database users for the managed identities and frontend identity configuration remain explicit post-deployment steps.
+The backend workflow signs in to Azure with GitHub OIDC; the frontend workflow uses a Static Web Apps deployment token. Neither workflow creates infrastructure. The Azure resources must already exist, with their connection strings, Entra settings, and Functions storage settings configured.
 
 ## Current limitations
 
-- The outbox dispatcher does not claim rows, so scaled-out API instances can attempt duplicate delivery. Service Bus duplicate detection and the evaluation worker's status guard make consumers idempotent.
-- Requests in `NeedsMoreInfo` display missing fields, but there is not yet an endpoint to amend and resubmit the existing request.
+- Saving a request and publishing its Service Bus message are separate operations. If publishing fails, the request stays `Submitted` and is never evaluated. [ADR-008](PriorAuthApi/Docs/ADR/ADR-008-outbox-pattern.md) records the decision to defer a transactional outbox.
+- The prescriber dashboard returns every prior authorization request, not only those of the signed-in practitioner.
+- Practitioner specialty is displayed but not checked against the selected service or medication.
+- The rule engine can report missing clinical data as `NeedsMoreInfo`, but the evaluation function records that outcome as `Denied`.
 - Rules and forms are JSON stored in SQL and are managed through seed data; there is no rule-authoring UI.
 - The demo reset function is intentionally destructive and is not appropriate for a production database.
 

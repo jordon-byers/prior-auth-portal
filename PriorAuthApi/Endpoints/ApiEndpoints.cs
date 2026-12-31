@@ -202,7 +202,7 @@ namespace PriorAuthApi.Endpoints
                 // the request is persisted but never evaluated. In production this would be addressed with
                 // the transactional outbox pattern — persisting the message to the DB in the same transaction
                 // as the request, then delivering it to the bus via a background process.
-                // See ADR-007 for the decision record.
+                // See ADR-008 for the decision record.
                 await sender.SendMessageAsync(message);
 
                 await audit.LogAsync(request.Id, AuditEventTypes.MessagePublished, AuditActors.System, new
