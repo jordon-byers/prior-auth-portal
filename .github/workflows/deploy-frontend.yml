@@ -4,12 +4,13 @@ permissions:
   id-token: write
   contents: read
 
+# Manual only: the Azure environment was shut down to save costs.
 on:
-  push:
-    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
