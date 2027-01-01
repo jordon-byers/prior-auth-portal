@@ -8,12 +8,12 @@ GET {{baseUrl}}/authrules/codes
 ###
 
 ### Get indications for a specific code
-GET {{baseUrl}}/authrules/J0135/indications
+GET {{baseUrl}}/authrules/353484/indications
 
 ###
 
 ### Get a specific auth rule (code + indication)
-GET {{baseUrl}}/authrules/J0135/M06.9
+GET {{baseUrl}}/authrules/353484/M06.9
 
 ###
 
@@ -74,7 +74,7 @@ Content-Type: application/json
   "priority": "routine",
   "code": {
     "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
-    "code": "2200027",
+    "code": "2553502",
     "display": "Wegovy"
   },
   "patientId": 1,
@@ -87,8 +87,8 @@ Content-Type: application/json
   "medicationRequest": {
     "medication": {
       "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
-      "code": "2200027",
-      "display": "semaglutide 2.4 mg/dose subcutaneous injection"
+      "code": "2553502",
+      "display": "Wegovy"
     },
     "intent": "order",
     "dosageInstructionText": "Inject 2.4 mg subcutaneously once weekly",

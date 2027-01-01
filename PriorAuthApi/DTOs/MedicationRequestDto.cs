@@ -2,7 +2,7 @@ namespace PriorAuthApi.DTOs
 {
     public record MedicationRequestDto(
         
-        // R! medication - CodeableReference; use RxNorm for clinical, HCPCS surfaced via ServiceRequest.code
+        // R! medication - CodeableReference; RxNorm, same code as ServiceRequest.code
         CodeableConceptDto Medication,
 
         // intent: always "order" for PA submissions

@@ -109,8 +109,8 @@ namespace PriorAuth.Data
                 new AuthRule
                 {
                     RequestType = RequestType.Medication,
-                    CodeSystem = "HCPCS",
-                    Code = "J3490",
+                    CodeSystem = "RxNorm",
+                    Code = "2553502",
                     DisplayName = "Wegovy (semaglutide)",
                     IndicationCode = "E66.9",
                     IndicationDisplayName = "Chronic Weight Management",
@@ -213,7 +213,7 @@ namespace PriorAuth.Data
                 {
                     RequestType = RequestType.Medication,
                     CodeSystem = "RxNorm",
-                    Code = "1599538",
+                    Code = "1114199",
                     DisplayName = "Xarelto (rivaroxaban)",
                     IndicationCode = "I48.91",
                     IndicationDisplayName = "Atrial Fibrillation",
@@ -311,8 +311,8 @@ namespace PriorAuth.Data
                 new AuthRule
                 {
                     RequestType = RequestType.Medication,
-                    CodeSystem = "HCPCS",
-                    Code = "J0135",
+                    CodeSystem = "RxNorm",
+                    Code = "353484",
                     DisplayName = "Humira (adalimumab)",
                     IndicationCode = "M06.9",
                     IndicationDisplayName = "Rheumatoid Arthritis",
@@ -413,8 +413,8 @@ namespace PriorAuth.Data
                 new AuthRule
                 {
                     RequestType = RequestType.Medication,
-                    CodeSystem = "HCPCS",
-                    Code = "J0135",
+                    CodeSystem = "RxNorm",
+                    Code = "353484",
                     DisplayName = "Humira (adalimumab)",
                     IndicationCode = "L40.50",
                     IndicationDisplayName = "Psoriatic Arthritis",
@@ -520,8 +520,8 @@ namespace PriorAuth.Data
                 new AuthRule
                 {
                     RequestType = RequestType.Medication,
-                    CodeSystem = "HCPCS",
-                    Code = "J0135",
+                    CodeSystem = "RxNorm",
+                    Code = "353484",
                     DisplayName = "Humira (adalimumab)",
                     IndicationCode = "K50.90",
                     IndicationDisplayName = "Crohn's Disease",
@@ -632,7 +632,7 @@ namespace PriorAuth.Data
                 {
                     RequestType = RequestType.Medication,
                     CodeSystem = "RxNorm",
-                    Code = "1599538",
+                    Code = "1114199",
                     DisplayName = "Xarelto (rivaroxaban)",
                     IndicationCode = "I82.401",
                     IndicationDisplayName = "Deep Vein Thrombosis",
@@ -738,8 +738,8 @@ namespace PriorAuth.Data
                 new AuthRule
                 {
                     RequestType = RequestType.Medication,
-                    CodeSystem = "HCPCS",
-                    Code = "J3101",
+                    CodeSystem = "RxNorm",
+                    Code = "1991307",
                     DisplayName = "Ozempic (semaglutide)",
                     IndicationCode = "E11.9",
                     IndicationDisplayName = "Type 2 Diabetes",

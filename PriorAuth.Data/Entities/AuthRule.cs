@@ -4,7 +4,7 @@ namespace PriorAuth.Data.Entities
     {
         public int Id { get; set; }
         public RequestType RequestType { get; set; }
-        public required string CodeSystem { get; set; }  // e.g., "CPT", "HCPCS"
+        public required string CodeSystem { get; set; }  // e.g., "CPT", "RxNorm"
         public required string Code { get; set; }
         public required string IndicationCode { get; set; }  // ICD-10 code for the indication
         public required string DisplayName { get; set; }
