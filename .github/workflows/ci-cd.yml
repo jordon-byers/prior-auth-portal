@@ -9,6 +9,7 @@ on:
     branches: [ "**" ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build-and-test:
@@ -47,9 +48,11 @@ jobs:
         env:
           TEST_CONNECTION_STRING: "Server=localhost,1433;Database=PriorAuthDb_Test;User Id=SA;Password=CI_TestDb@Passw0rd;TrustServerCertificate=True;"
 
+  # Manual only: the Azure environment was shut down to save costs.
+  # Recreate the Azure resources before running this workflow from main.
   deploy:
     needs: build-and-test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:

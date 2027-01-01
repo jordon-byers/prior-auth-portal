@@ -67,8 +67,8 @@ namespace PriorAuthApi.Tests
         {
             db.AuthRules.Add(new AuthRule
             {
-                Code = "J0135",
-                CodeSystem = "CPT",
+                Code = "353484",
+                CodeSystem = "RxNorm",
                 IndicationCode = "M06.9",
                 DisplayName = "Adalimumab (Humira)",
                 IndicationDisplayName = "Rheumatoid Arthritis",

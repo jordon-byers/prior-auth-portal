@@ -230,8 +230,8 @@ namespace PriorAuthApi.Tests.Unit.Validators
             new(
                 AuthRule: new AuthRule
                 {
-                    Code = "J0135",
-                    CodeSystem = "HCPCS",
+                    Code = "353484",
+                    CodeSystem = "RxNorm",
                     DisplayName = "Adalimumab injection",
                     IndicationCode = "M06.9",
                     FormDefinition = """
@@ -329,8 +329,8 @@ namespace PriorAuthApi.Tests.Unit.Validators
             new(
                 AuthRule: new AuthRule
                 {
-                    Code = "J3101",
-                    CodeSystem = "HCPCS",
+                    Code = "1991307",
+                    CodeSystem = "RxNorm",
                     DisplayName = "Ozempic (semaglutide)",
                     IndicationCode = "E11.9",
                     FormDefinition = """
@@ -396,8 +396,8 @@ namespace PriorAuthApi.Tests.Unit.Validators
             new(
                 AuthRule: new AuthRule
                 {
-                    Code = "J3490",
-                    CodeSystem = "HCPCS",
+                    Code = "2553502",
+                    CodeSystem = "RxNorm",
                     DisplayName = "Wegovy (semaglutide)",
                     IndicationCode = "E66.9",
                     FormDefinition = """

@@ -20,7 +20,7 @@ namespace PriorAuthApi.Tests
         {
             var dto = new SubmitPriorAuthDto(
                 Priority: "routine",
-                Code: new CodeableConceptDto("HCPCS", "J0135", "Adalimumab injection"),
+                Code: new CodeableConceptDto("RxNorm", "353484", "Humira (adalimumab)"),
                 PatientId: 1,
                 ReasonCode: ["M06.9"],
                 ClinicalData: new Dictionary<string, JsonElement>

@@ -292,7 +292,7 @@ npm run lint
 
 ## Deployment
 
-Pushes to `main` deploy the application through two GitHub Actions workflows:
+The Azure environment has been shut down to save costs, so deployments run only when started by hand. Tests still run on every push and pull request. Running these two GitHub Actions workflows from `main` deploys the application:
 
 - `.github/workflows/ci-cd.yml` builds and tests the .NET solution, applies EF migrations, and deploys the API and Functions projects.
 - `.github/workflows/deploy-frontend.yml` builds the Vite app and deploys `PriorAuthWeb/dist` to Azure Static Web Apps.

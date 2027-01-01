@@ -27,8 +27,8 @@ export interface FormDefinition {
 export interface AuthRule {
     id: number;
     requestType: "Service" | "Medication";
-    codeSystem: string; // e.g. "HCPCS"
-    code: string; // e.g. "J0135"
+    codeSystem: string; // e.g. "RxNorm"
+    code: string; // e.g. "353484"
     indicationCode: string; // e.g. "M06.9"
     displayName: string; // e.g. "Humira (adalimumab)"
     formDefinition: FormDefinition;

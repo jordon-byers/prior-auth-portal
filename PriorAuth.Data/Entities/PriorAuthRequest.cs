@@ -5,7 +5,7 @@ namespace PriorAuth.Data.Entities
         public int Id { get; set; }
 
         // ServiceRequest core
-        public string ServiceCode { get; set; } = string.Empty;       // CPT or HCPCS code
+        public string ServiceCode { get; set; } = string.Empty;       // CPT or RxNorm code
         public string ServiceCodeSystem { get; set; } = string.Empty; // AMA or CMS system URI
         public string? ServiceCodeDisplay { get; set; }
         public string Priority { get; set; } = "routine";
