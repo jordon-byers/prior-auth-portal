@@ -1,13 +1,30 @@
 # ADR-009: Separate the Order from the Authorization Request — Adopt a PAS-Shaped Claim at the Boundary
 
-**Status:** Proposed — supersedes ADR-001 when accepted  
-**Date:** 2026-12
+**Status:** Deferred — ADR-001 still applies  
+**Date:** 2026-12 (deferred 2027-01)
+
+---
+
+## Why this is deferred
+
+This document describes the target model for a real payer integration. It is kept as a reference and is not planned work.
+
+ADR-001 chose the simpler model on purpose and acknowledged that `Claim` is the correct resource for a full PAS implementation. That choice still fits a demo whose focus is the rules engine, the dynamic form and asynchronous evaluation. Splitting the order from the request would touch the schema, the API and the portal without changing how a determination is made.
+
+Comparing the model with PAS did show costs that ADR-001 had not spelled out. The main one is that a request cannot be corrected and resubmitted.
+
+**Revisit this if:**
+- the portal needs to exchange requests with a real EHR or payer
+- prescribers need to correct and resubmit a request
+- a patient can have more than one plan
+
+The rest of this document is the original proposal, with corrections where it described unmerged work as finished.
 
 ---
 
 ## Context
 
-ADR-001 made `ServiceRequest` the prior authorization envelope, with an optional child `MedicationRequest` for drug PAs, and rejected `Claim` / `ClaimResponse` as too much overhead. That was the right call for getting to the parts that drive a determination: the rules engine, the dynamic form, and asynchronous evaluation. Those now exist. The envelope decision is the thing standing in the way of the next round of features, and it misrepresents the domain in ways that show up in the code.
+ADR-001 made `ServiceRequest` the prior authorization envelope, with an optional child `MedicationRequest` for drug PAs, and rejected `Claim` / `ClaimResponse` as too much overhead. That was the right call for getting to the parts that drive a determination: the rules engine, the dynamic form, and asynchronous evaluation. Those now exist. The envelope decision would stand in the way of features such as resubmission and plan-aware requests, and it simplifies the domain in ways that show up in the code.
 
 ### What the current model conflates
 
@@ -25,7 +42,7 @@ PAS does not replace the order with the Claim; it **wraps** it. Each `Claim.item
 
 ### Concrete costs observed
 
-1. **No resubmission.** A request in `NeedsMoreInfo` cannot be amended, because the order and the authorization attempt are one row. There is nowhere to hang "second attempt for the same order." (Called out in the README's current limitations.)
+1. **No resubmission.** A request that is denied or missing information cannot be amended, because the order and the authorization attempt are one row. There is nowhere to hang "second attempt for the same order."
 2. **The parent/child relationship is not FHIR.** `MedicationRequest` hangs off a `ServiceRequest`-shaped row. In FHIR these are peer resources; a drug order does not need a `ServiceRequest` at all. ADR-001 already acknowledges this.
 3. **No Coverage.** The insurer is implied by the payer organization. The system cannot say which plan a request is against, carry a member ID, or handle a patient with two plans.
 4. **Diagnosis lives on the rule, not the request.** The ICD-10 indication is reachable only through `AuthRule.IndicationCode`. `Claim.diagnosis` expects it on the request itself, where it is a fact about this patient, not about the policy.
@@ -53,8 +70,8 @@ One request carries one item. Multi-line claims are out of scope; the single ite
 
 ### 2. Boundary
 
-- **Keep `POST /priorauth`** for the React portal, which does not speak FHIR. Add **`POST /Claim/$submit`** as a second front door for EHR-style clients. Both map into one application-level submit command, so validation, the specialty check, and the transactional outbox (ADR-008) stay in one place.
-- **`$submit` responds synchronously with a pended `ClaimResponse` (A4).** Evaluation is already asynchronous. PAS explicitly supports a pended response followed by a final one, so the existing outbox → Service Bus → Function pipeline maps onto PAS without redesign.
+- **Keep `POST /priorauth`** for the React portal, which does not speak FHIR. Add **`POST /Claim/$submit`** as a second front door for EHR-style clients. Both map into one application-level submit command, so validation stays in one place, along with the specialty check and the transactional outbox (deferred in ADR-008) if those are merged.
+- **`$submit` responds synchronously with a pended `ClaimResponse` (A4).** Evaluation is already asynchronous. PAS explicitly supports a pended response followed by a final one, so the existing Service Bus → Function pipeline maps onto PAS without redesign.
 - **Final status** is retrievable through `GET /ClaimResponse?request={id}` initially. `Claim/$inquire` and Subscription notifications are later work.
 - **Use the Firely SDK (`Hl7.Fhir.R4`) at this boundary only**, for the Bundle model, serialization and reference resolution. This **amends ADR-002**, which rejected the SDK. That rejection still holds for persistence and internal DTOs. The rationale changes at `$submit` because building a Bundle with `fullUrl` cross-references by hand is error-prone, and parsing an inbound Bundle without a model means rewriting the SDK badly.
 
@@ -105,15 +122,15 @@ For this project, `$submit` accepts all seeded scenarios for learning purposes, 
 Each phase ships on its own and keeps the app working. `DemoResetFunction` reseeds daily, so production backfill risk is low. The migrations should still backfill properly, both as practice and so that local databases survive.
 
 1. **Coverage.** Add `Organization.Type`, the `Coverage` table and seeding, and nullable `PriorAuthRequest.CoverageId`. Backfill, then make it required. The portal selects the patient's active coverage automatically.
-2. **Split the order.** Create `ServiceRequests` and backfill from `PriorAuthRequest.ServiceCode*`. Add `PatientId`/`PractitionerId` to `MedicationRequest`. Add `ServiceRequestId`/`MedicationRequestId` and the exactly-one check constraint to `PriorAuthRequest`, then drop the old `MedicationRequest` → `PriorAuthRequest` FK and the moved columns. Update `POST /priorauth` to create the order and the request in the same transaction as the outbox row.
-3. **Request facts.** Add `DiagnosisCode`, `PreAuthRef` (issued by the Function on approval and by the reviewer decision endpoint) and `RelatedRequestId`. Add a resubmit endpoint for `NeedsMoreInfo`, which closes the README limitation.
+2. **Split the order.** Create `ServiceRequests` and backfill from `PriorAuthRequest.ServiceCode*`. Add `PatientId`/`PractitionerId` to `MedicationRequest`. Add `ServiceRequestId`/`MedicationRequestId` and the exactly-one check constraint to `PriorAuthRequest`, then drop the old `MedicationRequest` → `PriorAuthRequest` FK and the moved columns. Update `POST /priorauth` to create the order and the request in the same transaction, along with the outbox row if the outbox has been added by then.
+3. **Request facts.** Add `DiagnosisCode`, `PreAuthRef` (issued by the Function on approval and by the reviewer decision endpoint) and `RelatedRequestId`. Record missing information as `NeedsMoreInfo` (the Function currently saves it as `Denied`) and add a resubmit endpoint for it.
 4. **FHIR boundary.** Add a `ClaimBundleMapper` using Firely, `POST /Claim/$submit` and `GET /ClaimResponse`. Integration tests post a hand-written PAS Bundle for the MRI knee scenario and assert a pended response, then the final A1 once the Function runs. Optional: run the HL7 FHIR Validator against the PAS profiles in CI.
 
 ---
 
 ## Alternatives considered
 
-- **Keep ADR-001 and document the gaps further.** Rejected. Resubmission and coverage are the next features, and both require the split.
+- **Keep ADR-001 and document the gaps further.** Originally rejected, because resubmission and coverage were expected to be the next features and both require the split. They are no longer planned, so this is the current approach.
 - **Store raw FHIR JSON, or move to a FHIR server (Azure Health Data Services).** Deferred. It would get closer to conformance but discards the relational queries and EF Core work this project demonstrates, and adds running cost. Revisit if CRD/DTR are added, since those depend on a FHIR API over clinical data.
 - **Model the full Claim relationally (`ClaimItem`, `ClaimSupportingInfo`, …).** Rejected. Single-item requests cover every seeded scenario, and producing the structure at the boundary follows ADR-002.
 

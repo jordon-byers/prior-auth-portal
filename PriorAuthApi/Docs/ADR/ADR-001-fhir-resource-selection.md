@@ -1,6 +1,6 @@
 # ADR-001: FHIR Resource Selection for the Prior Authorization Envelope
 
-**Status:** Accepted — proposed to be superseded by [ADR-009](ADR-009-separate-order-from-authorization-request.md)  
+**Status:** Accepted — [ADR-009](ADR-009-separate-order-from-authorization-request.md) describes a fuller model, deferred  
 **Date:** 2025-04
 
 ---
